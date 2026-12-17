@@ -28,9 +28,9 @@ if __name__ == "__main__":
 
     question = "What is checkpointing in LangGraph?"
 
-    documents = retriever.invoke(question)
+    # documents = retriever.invoke(question)
 
-    for doc in documents:
-        print("Content:", doc.page_content)
-        print("Metadata:", doc.metadata)
-        print("-" * 50)
+    # for doc in documents:
+    #     print("Content:", doc.page_content)
+    #     print("Metadata:", doc.metadata)
+    #     print("-" * 50)
