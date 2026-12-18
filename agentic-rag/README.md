@@ -6,13 +6,7 @@ A web application for asking questions about LangGraph. It searches indexed docu
 
 ## Interface
 
-### Desktop
-
 ![Desktop interface with a question box, automatic routing and three suggested LangGraph questions](./docs/agentic-rag-desktop.png)
-
-### Mobile
-
-![Mobile interface with compact navigation and vertically stacked question suggestions](./docs/agentic-rag-mobile.png)
 
 ### Using the interface
 
