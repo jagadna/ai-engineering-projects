@@ -1,14 +1,100 @@
-# Agentic RAG · System design
+# Agentic RAG
 
-A command-line assistant that answers questions about LangGraph using indexed documentation and can search the web when the documentation falls short.
+A web application for asking questions about LangGraph. It searches indexed documentation, checks whether the passages answer the question, and tries the web when it needs more evidence. If both sources fall short, it rewrites the query once before giving up.
 
-**The key decision is whether the evidence is sufficient.** A similarity search returns the closest passages it can find. A separate model call checks whether those passages actually answer the user's question. That decision determines whether the graph answers, changes sources, revises the query, or stops.
+[Run locally](#run-locally) · [API](#api) · [Architecture](#architecture) · [Routing rules](#routing-rules) · [Worked example](#worked-example) · [State contract](#state-contract) · [Verification](#verification)
 
-[Architecture](#architecture) · [Routing rules](#routing-rules) · [Worked example](#worked-example) · [State contract](#state-contract) · [Run locally](#run-locally) · [Verification](#verification)
+## Interface
+
+### Desktop
+
+![Desktop interface with a question box, automatic routing and three suggested LangGraph questions](./docs/agentic-rag-desktop.png)
+
+### Mobile
+
+![Mobile interface with compact navigation and vertically stacked question suggestions](./docs/agentic-rag-mobile.png)
+
+### Using the interface
+
+- **Ask a question.** Select a suggestion to submit it immediately, or type your own. Press Enter to send and Shift+Enter for a new line.
+- **Read and reuse answers.** Switch between light and dark mode, read Markdown tables and code blocks, or copy the full answer. If a request fails, edit the restored question or select **Try again**.
+- **Revisit an answer.** Open **History** to view or clear up to 20 distinct answered questions in the current browser tab. Each request starts fresh, so include any context needed for a follow-up.
+
+## Run locally
+
+Use Python 3.12 with `uv`, Node.js 22.12 or newer, and npm. Start from the repository root in both terminals.
+
+### 1. Prepare the Python environment
+
+```bash
+# Skip the first command if the repository already has a .venv
+uv venv --python 3.12
+source .venv/bin/activate
+cd agentic-rag
+uv pip install -r requirements.txt
+```
+
+Set these variables in `agentic-rag/.env` or export them in your shell. Keep the keys out of the frontend and version control.
+
+```dotenv
+GROQ_API_KEY=your_groq_key
+PINECONE_API_KEY=your_pinecone_key
+TAVILY_API_KEY=your_tavily_key
+```
+
+### 2. Build the index and start FastAPI
+
+In the same terminal, run the following commands. Skip `python vector_store.py` if the Pinecone index is already populated and current. This command fetches the documentation, embeds it and writes records to Pinecone.
+
+```bash
+python config.py
+python vector_store.py
+python -m uvicorn api:app --reload
+```
+
+### 3. Start the React app
+
+In a second terminal, run the following commands.
+
+```bash
+cd agentic-rag/frontend
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite, usually [localhost:5173](http://localhost:5173). Try **“What is checkpointing in LangGraph?”**
+
+## API
+
+The [React app](frontend/src/App.jsx) sends requests to `/ask`. The [Vite development proxy](frontend/vite.config.js) forwards them to FastAPI at `http://127.0.0.1:8000`. For a separate deployment, route `/ask` through the same origin or set `VITE_ASK_URL` to the full endpoint before building and allow the frontend origin in [api.py](api.py).
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /` | Check that the API is responding. This does not test external services. |
+| `POST /ask` | Submit a JSON object with a `question` string and receive an `answer` string. |
+| [GET /docs](http://127.0.0.1:8000/docs) | Try the endpoints in FastAPI's interactive documentation. |
+
+Example request to exercise the document retrieval path
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"What is checkpointing in LangGraph?"}'
+```
+
+> **Data flow** — Groq receives the question and, during grading and generation, retrieved text. Pinecone stores text, URLs and vectors and receives query embeddings. Tavily receives the search query when the knowledge base falls short. A rewritten query may still contain details from the original question.
 
 ## Architecture
 
-The project has two entry points. Run [vector_store.py](vector_store.py) to build the knowledge base and [main.py](main.py) to ask one question. Pinecone stores the indexed content between runs. Each question starts with fresh graph state.
+**How does the assistant decide when to keep searching?** Similarity search finds nearby passages even when none answer the question. A separate grading step checks whether the current passages contain enough information. LangGraph uses that decision to select the next action.
+
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Interface | React, Vite | Collect questions, render Markdown and keep history in browser session storage. |
+| API | FastAPI, Pydantic | Validate requests, initialize graph state and return the answer. |
+| Workflow | LangGraph, LangChain | Route questions, retrieve evidence and control retries. |
+| Language model | GPT-OSS-20B via Groq | Classify questions, grade evidence, rewrite queries and write replies. |
+| Retrieval | Hugging Face MiniLM, Pinecone, Tavily | Embed text, search indexed documentation and retrieve web results. |
 
 ### 1. Build the knowledge base
 
@@ -32,7 +118,7 @@ Each record uses a positional ID such as `chunk_0`. The retriever reads the `tex
 
 ### 2. Answer a question
 
-[graph.py](graph.py) wires eight nodes together. [nodes.py](nodes.py) implements their behavior. Solid arrows show fixed transitions and dashed arrows show decisions.
+[api.py](api.py) invokes the graph once per request. [graph.py](graph.py) wires eight nodes together and [nodes.py](nodes.py) implements their behavior. Solid arrows show fixed transitions and dashed arrows show decisions. Run `python graph.py` from this directory to regenerate the diagram.
 
 ![LangGraph workflow showing direct answers, retrieval, grading, web search, query rewriting, answer generation and fallback](workflow.png)
 
@@ -64,13 +150,13 @@ Suppose the user asks **“How can I resume a LangGraph thread after a restart?�
 | 3 | `web_search → grade` | Web results replace the passages and still lack enough detail. |
 | 4 | `rewrite` | Sets `search_query` to “LangGraph persistent checkpointer resume thread thread_id” and `retry_count` to 1. |
 | 5 | `retrieve → grade` | The new passages cover persistence and thread identity. The grader returns `True`. |
-| 6 | `generate` | Answers the original question using the second Pinecone result set. The CLI reports `knowledge_base` and retry count 1. |
+| 6 | `generate` | Answers the original question using the second Pinecone result set. The graph records `source = "knowledge_base"` and `retry_count = 1`. FastAPI returns the answer. |
 
 If step 5 fails, the graph still tries the rewritten query on the web. Only another insufficient web result leads to the fixed fallback.
 
 ## State contract
 
-[GraphState](state.py) is a `TypedDict` with `total=False`. Nodes return partial updates. The CLI initializes the first three fields below, and later nodes populate the rest.
+[GraphState](state.py) is a `TypedDict` with `total=False`. Nodes return partial updates. The API initializes the first three fields below, and later nodes populate the rest.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -85,9 +171,9 @@ If step 5 fails, the graph still tries the rewritten query on the web. Only anot
 
 ### Reading the output
 
-The CLI prints the answer, source and retry count. A question can start on the `knowledge_base` route and finish with `source = "web"`. The source describes the final outcome, so it cannot tell you every source the graph tried.
+Only `answer` reaches the browser. The graph keeps `source` and `retry_count` in its result. A question can start on the `knowledge_base` route and finish with `source = "web"`. The source describes the final outcome, so it cannot tell you every source the graph tried.
 
-For grounded answers, the generator receives numbered passages with source URLs and is prompted to cite them as `[1]`, `[2]` and so on. The numbering starts at 1 within the final batch. The CLI does not print a separate URL list or validate citations. To inspect the mapping in Python after `graph.invoke`, use the returned state.
+For grounded answers, the generator receives numbered passages with source URLs and is prompted to cite them as `[1]`, `[2]` and so on. The numbering starts at 1 within the final batch. The API does not return a separate URL list or validate citations. To inspect the mapping in Python after `graph.invoke`, use the returned state.
 
 ```python
 if result["source"] in {"knowledge_base", "web"}:
@@ -95,34 +181,9 @@ if result["source"] in {"knowledge_base", "web"}:
         print(f"[{number}] {doc.metadata.get('source', 'Unknown')}")
 ```
 
-## Run locally
-
-Run these commands from the repository root with your virtual environment active.
-
-```bash
-cd agentic-rag
-uv pip install -r requirements.txt
-```
-
-Set the following variables in a local `.env` file or export them in your shell. Keep credentials out of version control.
-
-```dotenv
-GROQ_API_KEY=your_groq_key
-PINECONE_API_KEY=your_pinecone_key
-TAVILY_API_KEY=your_tavily_key
-```
-
-```bash
-python config.py        # Check that all three variables are present
-python vector_store.py  # Build or refresh the index when needed
-python main.py          # Ask one question
-```
-
-Skip the indexing command if the index is already populated and current. Importing [ingestion.py](ingestion.py) runs loading, splitting and embedding, so the indexing command performs all three steps automatically. Running `python graph.py` regenerates the workflow image.
-
-> **Data flow** — Groq receives the question and, during grading and generation, retrieved text. Pinecone stores text, URLs and vectors and receives query embeddings. Tavily receives the search query when the knowledge base falls short. A rewritten query may still contain details from the original question.
-
 ## Verification
+
+In `agentic-rag/frontend`, run `npm run lint` and `npm run build`. In the browser, submit a suggested question, copy the answer, then reopen it from **History**. Check the layout at both desktop and mobile widths.
 
 Use controlled router and grader outputs to check the graph independently of changing model responses and web results. Each row starts with a fresh state. Grader decisions appear in execution order.
 
@@ -142,4 +203,6 @@ Use controlled router and grader outputs to check the graph independently of cha
 | A provider exception can interrupt the run. The fallback handles insufficient evidence only. | Handle provider errors explicitly and distinguish service failures from missing information. |
 | Reindexing overwrites matching positional IDs and can leave stale records if the corpus shrinks. | Track document versions and remove obsolete chunks during refresh. |
 | The grader makes one decision for a whole batch. A passing batch may still contain irrelevant passages. | Evaluate passage selection and citation accuracy on a small set of known questions. |
-| The graph compiles without a checkpointer and the CLI exits after one answer. | Add thread IDs and persistence if follow-up questions become a requirement. |
+| Browser history lets users revisit answers, but the graph starts fresh on each request. | Add thread IDs and a LangGraph checkpointer for conversational memory. |
+| The API returns only the answer. | Expose source links and add LangSmith tracing to inspect retrieval decisions and latency. |
+| Local development uses separate Python and Node.js processes. | Package the services with Docker and document a cloud deployment. |
