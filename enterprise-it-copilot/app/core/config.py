@@ -1,6 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import SecretStr
 from functools import lru_cache
+from typing import Self
+from pydantic import Field, model_validator
 
 class Settings(BaseSettings):
 
@@ -24,6 +26,10 @@ class Settings(BaseSettings):
     top_k: int = 4
     max_retries: int = 1
 
+    # Text splitting configuration
+    chunk_size: int = Field(default=200, gt=0)
+    chunk_overlap: int = Field(default=30, ge=0)
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8"
@@ -33,6 +39,17 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()
+
+
+@model_validator(mode="after")
+def validate_chunk_settings(self) -> Self:
+
+    if self.chunk_overlap >= self.chunk_size:
+        raise ValueError(
+            "chunk_overlap must be smaller than chunk_size"
+        )
+
+    return self
 
 if __name__ == "__main__":
     settings1 = get_settings()
