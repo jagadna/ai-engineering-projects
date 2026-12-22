@@ -17,14 +17,18 @@ def setup_logging() -> None:
         datefmt="%Y-%m-%d %H:%M:%S"
     )
 
+    # Reduce third-party library logs
+    third_party_loggers = [
+        "httpx",
+        "httpcore",
+        "httpx2",
+        "httpcore2",
+        "urllib3",
+        "sentence_transformers",
+        "huggingface_hub",
+        "transformers",
+        "pinecone"
+    ]
 
-if __name__ == "__main__":
-
-    setup_logging()
-
-    logger = logging.getLogger(__name__)
-
-    logger.debug("Debugging information")
-    logger.info("Application started")
-    logger.warning("No documents retrieved")
-    logger.error("Database connection failed")
+    for logger_name in third_party_loggers:
+        logging.getLogger(logger_name).setLevel(logging.WARNING)
