@@ -8,7 +8,7 @@ from app.rag.metadata import generate_document_id, enrich_metadata
 from app.rag.deduplication import calculate_file_hash
 from app.rag.indexer import index_documents
 from app.db.database import initialize_database
-
+from app.rag.sparse_indexer import index_sparse_documents
 from app.db.document_repository import (
     register_document,
     get_document_by_hash,
@@ -112,10 +112,17 @@ def ingest_document(file_path: str, department: str) -> dict:
         for chunk in enriched_chunks:
             chunk.metadata["file_hash"] = file_hash
 
-        # Step 11: Generate embeddings and index
+        # Step 11: Dense indexing using Pinecone
         stored_ids = index_documents(enriched_chunks)
 
-        # Step 12: Update SQLite status
+        # Step 12: Sparse indexing using SQLite FTS5
+        sparse_count = index_sparse_documents(enriched_chunks)
+
+        # Step 13: Verify indexing counts
+        if len(stored_ids) != sparse_count:
+            raise RuntimeError("Dense and sparse indexing count mismatch")
+
+        # Step 14: Update document status
         mark_document_indexed(
             document_id=document_id,
             total_chunks=len(stored_ids)

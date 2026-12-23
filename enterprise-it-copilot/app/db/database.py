@@ -52,8 +52,19 @@ def initialize_database() -> None:
                     UNIQUE(department, file_hash)
                 )
             """)
+            connection.execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts
+                USING fts5(
+                    chunk_id UNINDEXED,
+                    document_id UNINDEXED,
+                    department UNINDEXED,
+                    metadata UNINDEXED,
+                    content,
+                    tokenize = "unicode61 tokenchars '-_'"
+                )
+            """)
 
-    logger.info("Database initialized successfully")
+    logger.info("Database and FTS5 index initialized successfully")
 
 
 if __name__ == "__main__":

@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     # Model configuration
     llm_model: str = "openai/gpt-oss-20b"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    # Reranking configuration
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+
+    # Context optimization configuration
+    reranker_threshold: float = 0.0
 
     # Vector database configuration
     pinecone_index_name: str = "enterprise-it-copilot"
