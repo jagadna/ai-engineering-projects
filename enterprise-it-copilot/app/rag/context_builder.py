@@ -1,5 +1,7 @@
 from langchain_core.documents import Document
 
+from langchain_core.documents import Document
+
 
 def build_context(documents: list[Document]) -> str:
 
@@ -9,16 +11,29 @@ def build_context(documents: list[Document]) -> str:
 
         metadata = document.metadata
 
-        file_name = metadata.get("file_name", "Unknown")
-        page = metadata.get("page")
+        source_type = metadata.get(
+            "source_type", "knowledge_base"
+        )
 
-        # Prepare source reference
-        source = f"[{index}] Source: {file_name}"
+        # Handle web search results
+        if source_type == "web":
 
-        if page is not None:
-            source += f", Page: {int(page) + 1}"
+            title = metadata.get("title") or "Web Result"
+            url = metadata.get("source", "Unknown")
 
-        # Combine source and document content
+            source = f"[{index}] Source: {title}\nURL: {url}"
+
+        # Handle internal documents
+        else:
+
+            file_name = metadata.get("file_name", "Unknown")
+            page = metadata.get("page")
+
+            source = f"[{index}] Source: {file_name}"
+
+            if page is not None:
+                source += f", Page: {int(page) + 1}"
+
         context_part = (
             f"{source}\n"
             f"{document.page_content}"
