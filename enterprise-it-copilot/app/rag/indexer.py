@@ -4,6 +4,9 @@ from langchain_core.documents import Document
 
 from app.providers.vector_store import get_vector_store
 
+from app.core.config import get_settings
+from app.providers.vector_store import get_pinecone_client
+
 
 logger = logging.getLogger(__name__)
 
@@ -37,3 +40,38 @@ def index_documents(chunks: list[Document]) -> list[str]:
     logger.info("Indexed %d chunks", len(stored_ids))
 
     return stored_ids
+
+def delete_document_vectors(
+    document_id: str,
+    department: str
+) -> None:
+
+    if not document_id.strip():
+        raise ValueError("Document ID cannot be empty")
+
+    if not department.strip():
+        raise ValueError("Department cannot be empty")
+
+    logger.info(
+        "Deleting Pinecone vectors for document: %s",
+        document_id
+    )
+
+    # Get application settings
+    settings = get_settings()
+
+    # Get Pinecone client
+    pc = get_pinecone_client()
+
+    # Connect to existing index
+    index = pc.Index(settings.pinecone_index_name)
+
+    # Delete vectors using metadata
+    index.delete(
+        filter={
+            "document_id": {"$eq": document_id.strip()},
+            "department": {"$eq": department.strip()}
+        }
+    )
+
+    logger.info("Pinecone vector deletion request completed")
