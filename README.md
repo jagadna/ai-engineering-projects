@@ -1,13 +1,13 @@
 # AI Engineering Projects
 
-A collection of Python and JavaScript applications exploring how language models use documents, search tools, and APIs to answer questions.
+Two applications built with React, FastAPI and LangGraph explore how retrieval-augmented generation (RAG) can answer questions about technical documentation and internal IT policies.
 
 ## Projects
 
 | Project | Status | What you can explore |
 | --- | --- | --- |
-| [Agentic RAG](./agentic-rag/) | MVP complete | A React and FastAPI application that answers questions about LangGraph documentation. |
-| [Enterprise IT Support Copilot](./enterprise-it-copilot/) | In development | A modular Python backend with validated settings for an internal IT support assistant. |
+| [Agentic RAG](./agentic-rag/README.md) | MVP complete | Ask about LangGraph documentation and follow how the workflow handles missing evidence. |
+| [Enterprise IT Support Copilot](./enterprise-it-copilot/README.md) | MVP complete | Manage an IT knowledge base, ask policy questions and inspect the sources behind each answer. |
 
 ## Agentic RAG
 
@@ -24,15 +24,16 @@ How does the application respond when the retrieved documents fall short?
 
 ## Enterprise IT Support Copilot
 
-The goal is to help employees find answers in internal IT policies and troubleshooting guides.
+How does the copilot find a password policy when an employee asks about *changing* a password and the policy calls it a *reset*?
 
-**Implemented so far**
+1. Support teams upload PDF, DOCX, TXT or Markdown files through the desktop interface. The ingestion service checks for duplicates within each department and indexes the text in Pinecone and SQLite.
+2. Semantic search finds related wording, while BM25 keyword search helps locate exact terms such as VPN error codes. Reciprocal Rank Fusion combines the rankings, then a cross-encoder reranks the passages.
+3. LangGraph checks whether the passages answer the question. If evidence is insufficient, it rewrites the query and retries once by default.
+4. The chat interface links numbered citations to filenames and page numbers when available. Eligible public questions can use Tavily when the user enables web search.
 
-- Separate Python packages for API routes, configuration, providers, retrieval workflows, services, and database access.
-- [Centralized settings](./enterprise-it-copilot/app/core/config.py) that validate required API keys, mask secrets in normal output, and cache the settings object within each process.
-- [Project dependencies](./enterprise-it-copilot/pyproject.toml) managed with uv for Python 3.12 or later.
+**Stack** · Python, FastAPI, React, Vite, LangGraph, Groq, Sentence Transformers, Pinecone, SQLite FTS5, Tavily
 
-**Next steps** · Add centralized logging, document uploads, and retrieval from a dedicated IT knowledge base.
+[Run locally](./enterprise-it-copilot/README.md#quick-start) · [Architecture](./enterprise-it-copilot/README.md#architecture) · [Try a policy question](./enterprise-it-copilot/README.md#try-a-policy-question) · [View all four screenshots](./enterprise-it-copilot/README.md#interface)
 
 ## Roadmap
 
