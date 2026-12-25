@@ -10,7 +10,7 @@ from app.graph.workflow import build_graph
 from app.api.chat import router as chat_router
 from app.core.exceptions import global_exception_handler
 from app.api.documents import router as document_router
-
+from fastapi.middleware.cors import CORSMiddleware
 
 # Initialize application settings
 settings = get_settings()
@@ -46,6 +46,21 @@ app = FastAPI(
     description="Enterprise IT Support Agentic RAG Copilot",
     version="1.0.0",
     lifespan=lifespan
+)
+
+# Allowed frontend origins
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+# Configure CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type"]
 )
 
 # Register global exception handler
