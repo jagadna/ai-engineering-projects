@@ -48,9 +48,9 @@ def rerank_documents(
 
     for document, score in ranked_documents:
 
-        # Skip low-relevance documents
-        if score < settings.reranker_threshold:
-            continue
+        # # Skip low-relevance documents
+        # if score < settings.reranker_threshold:
+        #     continue
 
         metadata = document.metadata.copy()
 

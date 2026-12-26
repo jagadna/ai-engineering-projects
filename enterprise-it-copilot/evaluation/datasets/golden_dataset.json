@@ -1,0 +1,52 @@
+[
+  {
+    "id": "Q001",
+    "question": "How frequently should employees reset their passwords?",
+    "department": "IT",
+    "expected_answer": "Employees must reset their passwords every 90 days.",
+    "relevant_documents": [
+      "password_policy.txt",
+      "it_policy.txt"
+    ]
+  },
+  {
+    "id": "Q002",
+    "question": "What is the minimum password length?",
+    "department": "IT",
+    "expected_answer": "Passwords must contain at least 12 characters.",
+    "relevant_documents": [
+      "password_policy.txt",
+      "it_policy.txt"
+    ]
+  },
+  {
+    "id": "Q003",
+    "question": "When am I eligible for a laptop replacement?",
+    "department": "IT",
+    "expected_answer": "Employees are eligible for laptop replacement every four years.",
+    "relevant_documents": [
+      "laptop_policy.txt",
+      "it_policy.txt"
+    ]
+  },
+  {
+    "id": "Q004",
+    "question": "How can I install software on my company laptop?",
+    "department": "IT",
+    "expected_answer": "Employees must raise a service request for software installation. Only approved applications are permitted.",
+    "relevant_documents": [
+      "software_policy.txt",
+      "it_policy.txt"
+    ]
+  },
+  {
+    "id": "Q005",
+    "question": "Can I reuse my previous passwords?",
+    "department": "IT",
+    "expected_answer": "Employees cannot reuse their previous five passwords.",
+    "relevant_documents": [
+      "password_policy.txt",
+      "it_policy.txt"
+    ]
+  }
+]
