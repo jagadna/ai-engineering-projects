@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr
     pinecone_api_key: SecretStr
     tavily_api_key: SecretStr
+    
+    # Observability configuration
+    langsmith_tracing: bool = False
+    langsmith_api_key: SecretStr | None = None
+    langsmith_project: str = "enterprise-it-copilot-dev"
 
     # Model configuration
     llm_model: str = "openai/gpt-oss-20b"

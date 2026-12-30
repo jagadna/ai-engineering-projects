@@ -4,7 +4,10 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.api.schemas import ChatRequest, ChatResponse
 from app.graph.state import GraphState
+from langsmith import tracing_context
 
+from app.core.config import get_settings
+from app.providers.langsmith_client import get_langsmith_client
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +29,30 @@ def process_chat(
     }
 
     # Execute LangGraph workflow
-    result = graph.invoke(initial_state)
+    settings = get_settings()
+
+    tracing_enabled = (
+        settings.langsmith_tracing
+        and bool(settings.langsmith_api_key)
+    )
+
+    client = (
+        get_langsmith_client()
+        if tracing_enabled
+        else None
+    )
+
+    with tracing_context(
+        enabled=tracing_enabled,
+        client=client,
+        project_name=settings.langsmith_project
+    ):
+        result = graph.invoke(
+            initial_state,
+            config={
+                "run_name": "Enterprise IT Copilot"
+            }
+        )
 
     logger.info(
         "Chat completed. Route: %s, Retries: %d",
