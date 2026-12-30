@@ -1,0 +1,27 @@
+[
+  {
+    "id": "U001",
+    "question": "What is the maximum budget allocated for laptop replacement?",
+    "department": "IT"
+  },
+  {
+    "id": "U002",
+    "question": "What is the maximum duration of a VPN session?",
+    "department": "IT"
+  },
+  {
+    "id": "U003",
+    "question": "What is the penalty for violating the company password policy?",
+    "department": "IT"
+  },
+  {
+    "id": "U004",
+    "question": "How much reimbursement is provided for software purchases?",
+    "department": "IT"
+  },
+  {
+    "id": "U005",
+    "question": "How many incorrect password attempts will lock my account?",
+    "department": "IT"
+  }
+]
