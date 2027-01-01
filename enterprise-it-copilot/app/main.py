@@ -11,6 +11,7 @@ from app.api.chat import router as chat_router
 from app.core.exceptions import global_exception_handler
 from app.api.documents import router as document_router
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.model_warmup import warmup_models
 
 # Initialize application settings
 settings = get_settings()
@@ -30,6 +31,9 @@ async def lifespan(app: FastAPI):
     # Initialize database
     initialize_database()
 
+    # Preload and warm up models
+    warmup_models()
+
     # Build and compile LangGraph workflow
     app.state.graph = build_graph()
 
@@ -38,7 +42,6 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("Shutting down Enterprise IT Copilot")
-
 
 # Initialize FastAPI application
 app = FastAPI(

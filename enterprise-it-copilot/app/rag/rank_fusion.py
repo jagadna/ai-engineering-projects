@@ -2,11 +2,14 @@ import logging
 
 from collections import defaultdict
 from langchain_core.documents import Document
-
+from langsmith import traceable
 
 logger = logging.getLogger(__name__)
 
-
+@traceable(
+    name="Reciprocal Rank Fusion",
+    run_type="chain"
+)
 def reciprocal_rank_fusion(
     dense_documents: list[Document],
     sparse_documents: list[Document],

@@ -6,11 +6,14 @@ from contextlib import closing
 from langchain_core.documents import Document
 
 from app.db.database import get_connection
-
+from langsmith import traceable
 
 logger = logging.getLogger(__name__)
 
-
+@traceable(
+    name="Sparse Retrieval - BM25",
+    run_type="retriever"
+)
 def sparse_retrieve(
     query: str,
     department: str,

@@ -4,10 +4,13 @@ from langchain_core.documents import Document
 
 from app.providers.reranker import get_reranker
 from app.core.config import get_settings
-
+from langsmith import traceable
 logger = logging.getLogger(__name__)
 
-
+@traceable(
+    name="Cross Encoder Reranking",
+    run_type="chain"
+)
 def rerank_documents(
     query: str,
     documents: list[Document],

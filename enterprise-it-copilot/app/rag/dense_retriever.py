@@ -3,11 +3,15 @@ import logging
 from langchain_core.documents import Document
 
 from app.providers.vector_store import get_vector_store
-
+from langsmith import traceable
 
 logger = logging.getLogger(__name__)
 
 
+@traceable(
+    name="Dense Retrieval",
+    run_type="retriever"
+)
 def dense_retrieve(
     query: str,
     department: str,
